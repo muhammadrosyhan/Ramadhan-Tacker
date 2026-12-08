@@ -1,0 +1,16 @@
+{
+  "name": "Yaumiyah — Ramadhan Habit Tracker",
+  "short_name": "Yaumiyah",
+  "description": "Pencatat ibadah harian Ramadhan dengan sinkronisasi cloud.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#061c17",
+  "theme_color": "#061c17",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/4358/4358665.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Yaumiyah — Ramadhan Tracker</title>
+  
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <div class="ios-viewport">
+
+    <!-- LAYAR AUTH (Disembunyikan sementara saat mode desain lokal) -->
+    <div id="auth-screen" class="sheet-backdrop hidden">
+      <div class="ios-sheet auth-sheet">
+        <div class="sheet-grabber"></div>
+        <div class="brand-badge">
+          <i data-lucide="moon" class="icon-gold"></i>
+        </div>
+        <h2 id="auth-title">Yaumiyah Cloud</h2>
+        <p id="auth-subtitle">Sinkronkan catatan ibadah Ramadhanmu di semua perangkat.</p>
+
+        <div class="segmented-control">
+          <button type="button" id="tab-login" class="seg-btn active">Masuk</button>
+          <button type="button" id="tab-register" class="seg-btn">Daftar</button>
+        </div>
+
+        <form id="auth-form">
+          <div id="name-field-group" class="ios-input-wrap hidden">
+            <input type="text" id="auth-name" placeholder="Nama panggilan" maxlength="25" />
+          </div>
+          <div class="ios-input-wrap">
+            <input type="email" id="auth-email" placeholder="Alamat email" required />
+          </div>
+          <div class="ios-input-wrap">
+            <input type="password" id="auth-password" placeholder="Kata sandi (min. 6 karakter)" minlength="6" required />
+          </div>
+          <p id="auth-feedback" class="auth-feedback"></p>
+          <button type="submit" id="auth-submit-btn" class="ios-cta-btn">Lanjutkan</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- DASHBOARD UTAMA -->
+    <div id="main-dashboard" class="dashboard-container">
+
+      <!-- 1. iOS STATUS CHROME & DYNAMIC ISLAND -->
+      <div class="ios-status-bar">
+        <span id="ios-clock" class="status-time tabular-nums">09:41</span>
+        
+        <div id="dynamic-island" class="dynamic-island">
+          <div class="island-left">
+            <span class="live-indicator"></span>
+            <span id="countdown-label" class="island-title">Menuju Imsak</span>
+          </div>
+          <span id="countdown-timer" class="island-timer tabular-nums">03:58:38</span>
+        </div>
+
+        <div class="status-icons">
+          <i data-lucide="wifi" class="icon-status"></i>
+          <i data-lucide="battery-full" class="icon-status"></i>
+        </div>
+      </div>
+
+      <!-- 2. iOS LARGE TITLE HEADER -->
+      <header class="ios-header">
+        <div>
+          <p class="ios-eyebrow" id="date-display">1 RAMADHAN 1448 H</p>
+          <h1 id="greeting-text">Assalamu'alaikum</h1>
+        </div>
+        <div class="header-actions">
+          <button id="sync-status" class="ios-circle-btn" title="Status Cloud">
+            <i data-lucide="cloud-check" class="icon-xs"></i>
+          </button>
+          <button id="logout-btn" class="ios-circle-btn" title="Akun">
+            <i data-lucide="user" class="icon-xs"></i>
+          </button>
+        </div>
+      </header>
+
+      <!-- 3. APPLE ACTIVITY RINGS CARD -->
+      <section class="rings-card">
+        <div class="rings-visual">
+          <svg class="activity-svg" viewBox="0 0 120 120">
+            <!-- Track & Progress Cincin Luar (Ibadah Utama) -->
+            <circle class="ring-bg" cx="60" cy="60" r="48" />
+            <circle id="ring-outer" class="ring-progress ring-gold" cx="60" cy="60" r="48" 
+              stroke-dasharray="301.59" stroke-dashoffset="301.59" style="opacity: 0;" />
+            
+            <!-- Track & Progress Cincin Dalam (Tilawah) -->
+            <circle class="ring-bg" cx="60" cy="60" r="34" />
+            <circle id="ring-inner" class="ring-progress ring-sage" cx="60" cy="60" r="34" 
+              stroke-dasharray="213.63" stroke-dashoffset="213.63" style="opacity: 0;" />
+          </svg>
+          <div class="ring-center-label tabular-nums" id="ring-total-pct">0%</div>
+        </div>
+
+        <div class="rings-legend">
+          <div class="legend-item">
+            <span class="legend-dot dot-gold"></span>
+            <div>
+              <span class="legend-title">Ibadah Harian</span>
+              <strong id="legend-ibadah" class="legend-val tabular-nums">0 / 4 Selesai</strong>
+            </div>
+          </div>
+          <div class="legend-divider"></div>
+          <div class="legend-item">
+            <span class="legend-dot dot-sage"></span>
+            <div>
+              <span class="legend-title">Target Tilawah</span>
+              <strong id="legend-tilawah" class="legend-val tabular-nums">0 / 20 Hal</strong>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. HORIZONTAL 30-DAY PICKER -->
+      <section class="calendar-section">
+        <div id="calendar-strip" class="calendar-strip"></div>
+      </section>
+
+      <!-- 5. BENTO GRID: RENCANA HARI INI -->
+      <main class="bento-section">
+        <div class="section-header">
+          <h3>Rencana Hari Ini</h3>
+          <span id="active-day-label" class="section-meta tabular-nums">Hari 01 / 30</span>
+        </div>
+
+        <div class="bento-grid">
+          <!-- KARTU KIRI: PUASA & TARAWIH (Proporsi Seimbang) -->
+          <div class="squircle-card card-amber" id="card-puasa" role="button" tabindex="0">
+            <div class="card-top">
+              <span class="ios-badge badge-gold">Wajib & Sunnah</span>
+              <div class="ios-check-circle" id="icon-puasa_tarawih">
+                <i data-lucide="check" class="icon-xs"></i>
+              </div>
+            </div>
+            
+            <div class="card-mid">
+              <h4>Puasa & Sholat Tarawih</h4>
+              <p>Menahan diri penuh & sholat malam berjamaah.</p>
+              <div class="card-sub-pills">
+                <span><i data-lucide="sun" class="icon-micro"></i> Subuh–Maghrib</span>
+                <span><i data-lucide="moon" class="icon-micro"></i> Ba'da Isya</span>
+              </div>
+            </div>
+
+            <div class="card-bottom">
+              <span id="status-puasa_tarawih">Ketuk Selesai</span>
+              <i data-lucide="chevron-right" class="icon-xs"></i>
+            </div>
+          </div>
+
+          <!-- KOLOM KANAN -->
+          <div class="bento-col">
+            
+            <!-- KARTU KANAN ATAS: TILAWAH -->
+            <div class="squircle-card card-sage">
+              <div class="card-top">
+                <span class="ios-badge badge-sage">Al-Qur'an</span>
+                <i data-lucide="book-open" class="icon-xs text-sage"></i>
+              </div>
+              
+              <div class="tilawah-readout tabular-nums">
+                <span id="tilawah-count" class="big-num">0</span>
+                <span class="sub-num">/ 20 hal</span>
+              </div>
+
+              <div class="ios-stepper">
+                <button type="button" id="btn-minus-page" class="step-btn" aria-label="Kurangi">
+                  <i data-lucide="minus" class="icon-xs"></i>
+                </button>
+                <span class="step-label">Halaman</span>
+                <button type="button" id="btn-plus-page" class="step-btn" aria-label="Tambah">
+                  <i data-lucide="plus" class="icon-xs"></i>
+                </button>
+              </div>
+            </div>
+
+            <!-- KARTU KANAN BAWAH: AMALAN HARIAN -->
+            <div class="squircle-card card-neutral">
+              <span class="micro-label">Amalan Sunnah</span>
+              <div class="sunnah-row">
+                <button type="button" class="sunnah-pill" data-habit="dzikir">
+                  <i data-lucide="sparkles" class="icon-sm"></i>
+                  <span>Dzikir</span>
+                </button>
+                <button type="button" class="sunnah-pill" data-habit="sedekah">
+                  <i data-lucide="heart-handshake" class="icon-sm"></i>
+                  <span>Sedekah</span>
+                </button>
+                <button type="button" class="sunnah-pill" data-habit="sahur">
+                  <i data-lucide="utensils" class="icon-sm"></i>
+                  <span>Sahur</span>
+                </button>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- GROUPED LIST: CUSTOM HABITS -->
+        <div class="ios-grouped-box">
+          <form id="custom-habit-form" class="grouped-input-row">
+            <i data-lucide="plus" class="icon-xs text-gold"></i>
+            <input 
+              type="text" 
+              id="custom-habit-input" 
+              placeholder="Tambah target kebaikan pribadi..." 
+              maxlength="42" 
+              autocomplete="off"
+              required 
+            />
+            <button type="submit" class="grouped-submit">Simpan</button>
+          </form>
+          <ul id="custom-habit-list" class="grouped-list"></ul>
+        </div>
+      </main>
+
+      <!-- 6. iOS FROSTED TAB BAR + HOME INDICATOR -->
+      <nav class="ios-tab-bar">
+        <div class="tab-items-row">
+          <button class="tab-btn active" id="nav-home">
+            <i data-lucide="compass" class="icon-sm"></i>
+            <span>Hari Ini</span>
+          </button>
+          <button class="tab-btn" id="btn-stats">
+            <i data-lucide="calendar-days" class="icon-sm"></i>
+            <span>30 Hari</span>
+          </button>
+          <button class="tab-btn" id="btn-info">
+            <i data-lucide="shield-check" class="icon-sm"></i>
+            <span>Privasi</span>
+          </button>
+        </div>
+        <div class="ios-home-indicator"></div>
+      </nav>
+
+    </div>
+  </div>
+
+  <!-- iOS BOTTOM SHEET DRAWER -->
+  <div id="bottom-sheet" class="sheet-backdrop hidden">
+    <div class="ios-sheet" id="sheet-panel">
+      <div class="sheet-grabber"></div>
+      <div class="sheet-header">
+        <h4 id="sheet-title">Statistik 30 Hari</h4>
+        <button id="close-sheet" class="ios-circle-btn">
+          <i data-lucide="x" class="icon-xs"></i>
+        </button>
+      </div>
+      
+      <div id="sheet-content-area"></div>
+    </div>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
